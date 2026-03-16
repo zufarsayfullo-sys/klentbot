@@ -1,0 +1,61 @@
+import telebot
+from telebot.types import ReplyKeyboardMarkup, KeyboardButton
+
+BOT_TOKEN = "8484481751:AAFpuf0mg4It4ymUB2iaPMvs95L_1m1uaQY"
+CHANNEL_ID = -1003760839356
+
+bot = telebot.TeleBot(BOT_TOKEN)
+
+@bot.message_handler(commands=['start'])
+def start(message):
+    markup = ReplyKeyboardMarkup(resize_keyboard=True)
+    btn = KeyboardButton("📍 Lokatsiyamni yuborish", request_location=True)
+    markup.add(btn)
+    bot.send_message(
+        message.chat.id,
+        "Salom! 👋\n\nQuyidagi tugmani bosing va lokatsiyangizni yuboring.\nUsta tez orada manzilingizga keladi! 🚀",
+        reply_markup=markup
+    )
+
+@bot.message_handler(content_types=['location'])
+def handle_location(message):
+    user = message.from_user
+    name = user.first_name or ""
+    if user.last_name:
+        name += " " + user.last_name
+    username = f"@{user.username}" if user.username else "username yo'q"
+    phone = message.contact.phone_number if message.contact else "noma'lum"
+
+    lat = message.location.latitude
+    lon = message.location.longitude
+
+    text = (
+        f"📍 Yangi lokatsiya!\n\n"
+        f"👤 Ism: {name}\n"
+        f"🔗 Telegram: {username}\n"
+        f"📌 Manzil: https://maps.google.com/?q={lat},{lon}"
+    )
+
+    # Send to channel
+    bot.send_message(CHANNEL_ID, text)
+    bot.send_location(CHANNEL_ID, lat, lon)
+
+    # Confirm to user
+    bot.send_message(
+        message.chat.id,
+        "✅ Lokatsiyangiz yuborildi!\n\nUsta tez orada siz bilan bog'lanadi. Rahmat! 🙏"
+    )
+
+@bot.message_handler(func=lambda m: True)
+def unknown(message):
+    markup = ReplyKeyboardMarkup(resize_keyboard=True)
+    btn = KeyboardButton("📍 Lokatsiyamni yuborish", request_location=True)
+    markup.add(btn)
+    bot.send_message(
+        message.chat.id,
+        "📍 Lokatsiyangizni yuborish uchun quyidagi tugmani bosing:",
+        reply_markup=markup
+    )
+
+print("Bot ishga tushdi...")
+bot.infinity_polling()
